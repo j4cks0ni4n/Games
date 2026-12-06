@@ -1,0 +1,134 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Tic-Tac-Toe</title><style>
+:root{--bg:#e0f2fe;--card:#fff;--ink:#1f2937;--sub:#4b5563;--btn:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f172a;--card:#1e293b;--ink:#f1f5f9;--sub:#cbd5e1;--btn:#334155}}
+*{box-sizing:border-box}html{height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;user-select:none;-webkit-user-select:none;padding:10px;touch-action:manipulation}
+.wrap{max-width:440px;margin:0 auto}
+h1{font-size:24px;margin:6px 0}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 8px;font-weight:800;font-size:17px}
+button{font:inherit;font-weight:700;border:0;border-radius:24px;padding:9px 16px;font-size:15px;background:var(--btn);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+button.pri{background:#22c55e;color:#fff}
+.hub{text-decoration:none;font-size:22px}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.66);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#fff;padding:20px;z-index:9;font-weight:800}
+#ov .m{font-size:28px}#ov p{margin:0;max-width:320px;font-weight:500;line-height:1.4;font-size:16px}
+#ov button{font-size:18px;padding:12px 28px;background:#22c55e;color:#fff}
+.over{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;padding:20px;z-index:8;font-weight:800;overflow:auto}
+.over .m{font-size:28px}.over p{margin:0;max-width:330px;font-weight:500;line-height:1.4;font-size:15px;min-height:62px}
+.over button{font-size:16px;padding:11px 16px;background:#475569;color:#fff}.over button.on{background:#22c55e}.over button.go{background:#22c55e;font-size:19px;padding:13px 34px;margin-top:4px}
+.rw{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.lb{font-size:13px;opacity:.8;margin-top:4px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 auto}
+.c{aspect-ratio:1;border-radius:14px;border:0;font-size:min(22vw,90px);font-weight:900;background:var(--card);color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.2);padding:0}
+.c.X{color:#3b82f6}.c.O{color:#ef4444}.c.w{background:#bbf7d0}.c.old{opacity:.3}
+.ub{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 auto;padding:8px;background:var(--card);border-radius:14px}
+.sbd{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;position:relative;border-radius:8px;padding:2px;background:rgba(127,127,127,.22)}
+.sbd.act{box-shadow:0 0 0 3px #facc15;background:rgba(250,204,21,.28)}
+.sc{aspect-ratio:1;border:0;padding:0;border-radius:4px;background:var(--bg);color:var(--ink);font-weight:900;font-size:var(--fs);box-shadow:none}
+.sc.X{color:#3b82f6}.sc.O{color:#ef4444}.sc.last{outline:2px solid #facc15}
+.bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--fs)*3.6);font-weight:900;border-radius:8px;background:rgba(255,255,255,.88);pointer-events:none}
+@media (prefers-color-scheme:dark){.bg{background:rgba(15,23,42,.88)}}
+.bg.X{color:#3b82f6}.bg.O{color:#ef4444}.bg.T{color:#94a3b8}
+</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#6366f1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Games"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head><body><div class="wrap"><div class="bar"><a class="hub" href="./">🏠</a><span id="ti">Tic-Tac-Toe</span><button onclick="menu()">☰ Menu</button></div>
+<div id="sco" style="font-weight:700;margin:2px"></div><div id="stt" style="font-size:20px;font-weight:800;margin:8px;min-height:28px"></div><div id="bd"></div>
+<div id="hint" style="font-size:13px;color:var(--sub);margin-top:12px;line-height:1.4"></div>
+<div class="over" id="mn"></div></div>
+<div id="ov"><div class="m" id="om"></div><p id="op"></p><button id="ob"></button></div>
+<script>
+function $(i){return document.getElementById(i)}
+function rnd(n){return Math.floor(Math.random()*n)}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+var AC=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,ty,v,to,dl){var a=ac();if(!a)return;var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(dl||0);o.type=ty||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d)}
+function sOk(){tone(520,.1,'sine',.14,880)}
+function sBad(){tone(180,.2,'sawtooth',.1,80)}
+function sWin(){[523,659,784,1047].forEach(function(f,i){tone(f,.35,'sine',.14,0,i*.12)})}
+function ov(m,p,b,fn){$('om').textContent=m;$('op').textContent=p||'';$('ob').textContent=b;$('ob').onclick=function(){ac();$('ov').style.display='none';fn()};$('ov').style.display='flex'}
+function best(k){try{return+localStorage.getItem(k)||0}catch(e){return 0}}
+function setBest(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+var LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+var MODE='classic',VS='cpu',DIFF=1,sc={X:0,O:0,D:0},G=null,lock=false,S=340,XC='#3b82f6',OC='#ef4444';
+var NAMES={classic:'Classic',vanish:'Disappearing',ultimate:'Ultimate'};
+var DESC={classic:'Get three in a row. The classic game.',vanish:'Each player keeps only 3 marks. Placing a 4th makes your oldest one vanish, so there are no draws!',ultimate:'Nine boards in one. Where you play sends your opponent to the matching board. Win three boards in a row!'};
+var HINT={classic:'',vanish:'Faded marks are the oldest ones. They vanish when that player makes their next move.',ultimate:'Yellow boards show where the next move must be played. If you are sent to a finished board, you can play in any open board.'};
+function win(b){for(var i=0;i<8;i++){var L=LINES[i],v=b[L[0]];if(v&&v===b[L[1]]&&v===b[L[2]])return{p:v,L:L}}return null}
+function winp(b){var w=win(b);return w?w.p:null}
+function emp(b){var m=[];for(var i=0;i<9;i++)if(!b[i])m.push(i);return m}
+function apply(s,i,p,lim){var b=s.b.slice(),q={X:s.q.X.slice(),O:s.q.O.slice()};b[i]=p;q[p].push(i);if(lim&&q[p].length>lim)b[q[p].shift()]=null;return{b:b,q:q}}
+function heur(b){var v=0;LINES.forEach(function(L){var o=0,x=0;L.forEach(function(i){if(b[i]==='O')o++;else if(b[i]==='X')x++});if(!x&&o)v+=[0,1,5][o]||0;if(!o&&x)v-=[0,1,5][x]||0});if(b[4]==='O')v+=1;else if(b[4]==='X')v-=1;return v}
+function mm(s,p,d,a,bt,lim){var w=winp(s.b);if(w)return w==='O'?100+d:-100-d;var mv=emp(s.b);if(!mv.length)return 0;if(d<=0)return heur(s.b);var i,v;
+  if(p==='O'){var best=-1e9;for(i=0;i<mv.length;i++){v=mm(apply(s,mv[i],'O',lim),'X',d-1,a,bt,lim);if(v>best)best=v;if(best>a)a=best;if(a>=bt)break}return best}
+  var bs=1e9;for(i=0;i<mv.length;i++){v=mm(apply(s,mv[i],'X',lim),'O',d-1,a,bt,lim);if(v<bs)bs=v;if(bs<bt)bt=bs;if(a>=bt)break}return bs}
+/* ultimate */
+function uw9(a){for(var i=0;i<8;i++){var L=LINES[i],v=a[L[0]];if(v&&v!=='T'&&v===a[L[1]]&&v===a[L[2]])return v}return null}
+function uvalid(s){var out=[],bs=[],B,c;if(s.next>=0)bs=[s.next];else for(B=0;B<9;B++)if(s.sw[B]===null)bs.push(B);
+  bs.forEach(function(B){for(c=0;c<9;c++)if(s.sb[B][c]===null)out.push([B,c])});return out}
+function uapply(s,B,c,p){var sb=s.sb.slice();sb[B]=sb[B].slice();sb[B][c]=p;var sw=s.sw.slice(),w=uw9(sb[B]);
+  if(w)sw[B]=w;else if(sb[B].every(function(x){return x!==null}))sw[B]='T';
+  return{sb:sb,sw:sw,next:sw[c]===null?c:-1}}
+function ueval(s){var v=0,B;
+  for(B=0;B<9;B++){var w=s.sw[B],k=B===4?130:(B%2===0?120:100);if(w==='O')v+=k;else if(w==='X')v-=k}
+  LINES.forEach(function(L){var o=0,x=0;L.forEach(function(i){if(s.sw[i]==='O')o++;else if(s.sw[i]==='X')x++});if(!x&&o)v+=[0,5,40][o]||0;if(!o&&x)v-=[0,5,40][x]||0});
+  for(B=0;B<9;B++)if(s.sw[B]===null){var a=s.sb[B];LINES.forEach(function(L){var o=0,x=0;L.forEach(function(i){if(a[i]==='O')o++;else if(a[i]==='X')x++});if(!x&&o)v+=[0,1,4][o]||0;if(!o&&x)v-=[0,1,4][x]||0});if(a[4]==='O')v+=1;else if(a[4]==='X')v-=1}
+  return v}
+function umm(s,p,d,a,bt){var w=uw9(s.sw);if(w)return w==='O'?100000+d:-100000-d;var mv=uvalid(s);if(!mv.length)return 0;if(d<=0)return ueval(s);var i,v;
+  if(p==='O'){var best=-1e9;for(i=0;i<mv.length;i++){v=umm(uapply(s,mv[i][0],mv[i][1],'O'),'X',d-1,a,bt);if(v>best)best=v;if(best>a)a=best;if(a>=bt)break}return best}
+  var bs=1e9;for(i=0;i<mv.length;i++){v=umm(uapply(s,mv[i][0],mv[i][1],'X'),'O',d-1,a,bt);if(v<bs)bs=v;if(bs<bt)bt=bs;if(a>=bt)break}return bs}
+/* game flow */
+function newGame(){lock=false;$('ov').style.display='none';
+  G=MODE==='ultimate'?{sb:Array.apply(null,Array(9)).map(function(){return Array.apply(null,Array(9)).map(function(){return null})}),sw:Array.apply(null,Array(9)).map(function(){return null}),next:-1,t:'X',last:null,over:false}
+    :{b:Array.apply(null,Array(9)).map(function(){return null}),q:{X:[],O:[]},t:'X',over:false,line:null};
+  render()}
+function status(){var s=$('stt');if(G.over){s.textContent='';return}
+  s.innerHTML='<span style="color:'+(G.t==='X'?XC:OC)+'">'+G.t+'</span>\u2019s turn'+(VS==='cpu'&&G.t==='O'?' (thinking...)':'')}
+function render(){$('sco').textContent=(VS==='cpu'?'You (X) ':'X ')+sc.X+'   Draws '+sc.D+'   '+(VS==='cpu'?'Computer (O) ':'O ')+sc.O;
+  $('ti').textContent=NAMES[MODE];$('hint').textContent=HINT[MODE];status();
+  if(MODE==='ultimate')return renderU();
+  var old={};if(MODE==='vanish'&&!G.over)['X','O'].forEach(function(p){if(G.q[p].length===3)old[G.q[p][0]]=1});
+  var h='<div class="g3" style="width:'+S+'px">';
+  for(var i=0;i<9;i++){var v=G.b[i];h+='<button class="c'+(v?' '+v:'')+(old[i]?' old':'')+(G.line&&G.line.indexOf(i)>=0?' w':'')+'" onclick="clickC('+i+')">'+(v||'')+'</button>'}
+  $('bd').innerHTML=h+'</div>'}
+function renderU(){var s=G,mv=s.over?[]:uvalid(s),act={},fs=Math.floor((S-32)/9*.62),B,c;mv.forEach(function(m){act[m[0]]=1});
+  var h='<div class="ub" style="width:'+S+'px;--fs:'+fs+'px">';
+  for(B=0;B<9;B++){var w=s.sw[B];h+='<div class="sbd'+(act[B]?' act':'')+'">';
+    for(c=0;c<9;c++){var v=s.sb[B][c],last=s.last&&s.last[0]===B&&s.last[1]===c;h+='<button class="sc'+(v?' '+v:'')+(last?' last':'')+'" onclick="clickU('+B+','+c+')">'+(v||'')+'</button>'}
+    if(w)h+='<div class="bg '+w+'">'+(w==='T'?'\u2013':w)+'</div>';h+='</div>'}
+  $('bd').innerHTML=h+'</div>'}
+function clickC(i){ac();if(!G||G.over||lock||G.b[i])return;if(VS==='cpu'&&G.t==='O')return;playC(i)}
+function playC(i){var p=G.t,s=apply(G,i,p,MODE==='vanish'?3:0);G.b=s.b;G.q=s.q;tone(p==='X'?520:420,.08,'triangle',.12);
+  var w=win(G.b);if(w){G.line=w.L;return finish(w.p)}
+  if(!emp(G.b).length)return finish('D');
+  G.t=p==='X'?'O':'X';render();nxt()}
+function clickU(B,c){ac();if(!G||G.over||lock)return;if(VS==='cpu'&&G.t==='O')return;
+  if(!uvalid(G).some(function(m){return m[0]===B&&m[1]===c}))return;playU(B,c)}
+function playU(B,c){var p=G.t,s=uapply(G,B,c,p);G.sb=s.sb;G.sw=s.sw;G.next=s.next;G.last=[B,c];tone(p==='X'?520:420,.08,'triangle',.12);
+  var w=uw9(G.sw);if(w)return finish(w);
+  if(!uvalid(G).length)return finish('D');
+  G.t=p==='X'?'O':'X';render();nxt()}
+function nxt(){if(VS==='cpu'&&G.t==='O'&&!G.over){lock=true;setTimeout(cpu,450)}}
+function pickRand(a){return a[Math.floor(Math.random()*a.length)]}
+function cpu(){lock=false;if(!G||G.over)return;
+  if(MODE==='ultimate'){var mv=uvalid(G),d=[0,2,4][DIFF],pick;
+    if(DIFF===0||(DIFF===1&&Math.random()<.15)){var good=mv.filter(function(m){return uapply(G,m[0],m[1],'O').sw[m[0]]==='O'});pick=pickRand(good.length&&Math.random()<.6?good:mv)}
+    else{var best=[],bs=-1e9;mv.forEach(function(m){var v=umm(uapply(G,m[0],m[1],'O'),'X',d-1,-1e9,1e9);if(v>bs){bs=v;best=[m]}else if(v===bs)best.push(m)});pick=pickRand(best)}
+    return playU(pick[0],pick[1])}
+  var lim=MODE==='vanish'?3:0,mv2=emp(G.b),dp=MODE==='vanish'?[1,3,7][DIFF]:[1,2,9][DIFF],i;
+  if((DIFF===0&&Math.random()<.5)||(DIFF===1&&Math.random()<.2))i=pickRand(mv2);
+  else{var b2=[],s2=-1e9;mv2.forEach(function(m){var v=mm(apply(G,m,'O',lim),'X',dp-1,-1e9,1e9,lim);if(v>s2){s2=v;b2=[m]}else if(v===s2)b2.push(m)});i=pickRand(b2)}
+  playC(i)}
+function finish(r){G.over=true;sc[r]++;render();
+  var msg=r==='D'?'\uD83E\uDD1D It is a draw!':VS==='cpu'?(r==='X'?'\uD83C\uDF89 You win!':'\uD83E\uDD16 Computer wins!'):'\uD83C\uDF89 '+r+' wins!';
+  if(r==='D')tone(300,.3,'sine',.12);else sWin();
+  setTimeout(function(){ov(msg,'','Play again',newGame)},650)}
+function menu(){$('mn').style.display='flex';draw()}
+function draw(){var M=['classic','vanish','ultimate'],m=$('mn');
+  m.innerHTML='<div class="m">\u274C\u2B55 Tic-Tac-Toe</div><div class="lb">Game</div><div class="rw">'+M.map(function(x){return '<button class="'+(MODE===x?'on':'')+'" onclick="MODE=\''+x+'\';draw()">'+NAMES[x]+'</button>'}).join('')+'</div><p>'+DESC[MODE]+'</p>'
+  +'<div class="lb">Play</div><div class="rw"><button class="'+(VS==='cpu'?'on':'')+'" onclick="VS=\'cpu\';draw()">vs Computer</button><button class="'+(VS==='2p'?'on':'')+'" onclick="VS=\'2p\';draw()">2 players</button></div>'
+  +(VS==='cpu'?'<div class="lb">Computer level</div><div class="rw">'+['Easy','Normal','Hard'].map(function(x,i){return '<button class="'+(DIFF===i?'on':'')+'" onclick="DIFF='+i+';draw()">'+x+'</button>'}).join('')+'</div>':'')
+  +'<button class="go" onclick="startGame()">Start</button>'}
+function startGame(){ac();$('mn').style.display='none';sc={X:0,O:0,D:0};S=Math.floor(Math.min(window.innerWidth-24,400));newGame()}
+menu();
+
+</script><script>if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</script></body></html>

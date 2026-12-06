@@ -1,5 +1,5 @@
-const V='game-hub-v3';
-const FILES=["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "car-jam-escape.html", "parking-jam.html", "water-sort.html", "pull-the-pin.html", "memory-match.html", "hole-swallow.html", "stack-tower.html", "whack-and-count.html", "word-swipe-blitz.html", "anagram-rush.html", "math-mob-shooter.html", "math-duel.html", "kingdom-defense.html"];
+const V='game-hub-v4';
+const FILES=["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "car-jam-escape.html", "parking-jam.html", "water-sort.html", "pull-the-pin.html", "memory-match.html", "hole-swallow.html", "stack-tower.html", "whack-and-count.html", "word-swipe-blitz.html", "anagram-rush.html", "math-mob-shooter.html", "math-duel.html", "kingdom-defense.html", "tic-tac-toe.html"];
 async function clean(res){
   if(!res.redirected)return res;
   const b=await res.blob();
