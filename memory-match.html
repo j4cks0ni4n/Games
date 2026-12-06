@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Memory Match</title><style>
+:root{--bg:#e0f2fe;--card:#fff;--ink:#1f2937;--sub:#4b5563;--btn:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f172a;--card:#1e293b;--ink:#f1f5f9;--sub:#cbd5e1;--btn:#334155}}
+*{box-sizing:border-box}html{height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;user-select:none;-webkit-user-select:none;padding:10px;touch-action:manipulation}
+.wrap{max-width:440px;margin:0 auto}
+h1{font-size:24px;margin:6px 0}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 8px;font-weight:800;font-size:17px}
+button{font:inherit;font-weight:700;border:0;border-radius:24px;padding:9px 16px;font-size:15px;background:var(--btn);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+button.pri{background:#22c55e;color:#fff}
+.hub{text-decoration:none;font-size:22px}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.66);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#fff;padding:20px;z-index:9;font-weight:800}
+#ov .m{font-size:28px}#ov p{margin:0;max-width:320px;font-weight:500;line-height:1.4;font-size:16px}
+#ov button{font-size:18px;padding:12px 28px;background:#22c55e;color:#fff}
+#g{display:grid;gap:8px;margin:12px 0}
+.card{aspect-ratio:1;border-radius:12px;border:0;font-size:min(10vw,44px);background:#6366f1;color:#fff;padding:0;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.card.up{background:var(--card);color:var(--ink)}.card.ok{background:#bbf7d0;color:#14532d}
+</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#6366f1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Games"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head><body><div class="wrap"><div class="bar"><a class="hub" href="./">🏠</a><span id="lv"></span><span id="mv"></span></div>
+<div id="g"></div><button onclick="start()">↺ Restart level</button></div>
+<div id="ov"><div class="m" id="om"></div><p id="op"></p><button id="ob"></button></div>
+<script>
+function $(i){return document.getElementById(i)}
+function rnd(n){return Math.floor(Math.random()*n)}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+var AC=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,ty,v,to,dl){var a=ac();if(!a)return;var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(dl||0);o.type=ty||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d)}
+function sOk(){tone(520,.1,'sine',.14,880)}
+function sBad(){tone(180,.2,'sawtooth',.1,80)}
+function sWin(){[523,659,784,1047].forEach(function(f,i){tone(f,.35,'sine',.14,0,i*.12)})}
+function ov(m,p,b,fn){$('om').textContent=m;$('op').textContent=p||'';$('ob').textContent=b;$('ob').onclick=function(){ac();$('ov').style.display='none';fn()};$('ov').style.display='flex'}
+function best(k){try{return+localStorage.getItem(k)||0}catch(e){return 0}}
+function setBest(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+var EM=['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🦄','🐙','🦋','🐢'];
+var LV=[[2,3],[3,4],[4,4],[4,5],[5,6]],lvl=1,cards=[],first=-1,lock=false,moves=0,done=0,pairs=0;
+function start(){var d=LV[Math.min(lvl,LV.length)-1],n=d[0]*d[1];pairs=n/2;
+  var pick=shuffle(EM.slice()).slice(0,pairs);cards=shuffle(pick.concat(pick)).map(function(e){return{e:e,s:0}});
+  first=-1;lock=false;moves=0;done=0;var g=$('g');g.style.gridTemplateColumns='repeat('+d[0]+',1fr)';render()}
+function render(){$('lv').textContent='Level '+lvl;$('mv').textContent='Moves: '+moves;
+  $('g').innerHTML=cards.map(function(c,i){return '<button class="card '+(c.s===2?'ok':c.s===1?'up':'')+'" onclick="flip('+i+')">'+(c.s?c.e:'\u2753')+'</button>'}).join('')}
+function flip(i){ac();var c=cards[i];if(lock||c.s)return;c.s=1;tone(400,.06,'sine',.1);
+  if(first<0){first=i;render();return}
+  moves++;var a=cards[first];
+  if(a.e===c.e){a.s=c.s=2;first=-1;done++;sOk();render();
+    if(done===pairs){sWin();var st=moves<=pairs+2?'\u2B50\u2B50\u2B50':moves<=pairs*2?'\u2B50\u2B50':'\u2B50';setTimeout(function(){ov('\uD83C\uDF89 All matched!',st+'  in '+moves+' moves','Level '+(lvl+1),function(){lvl++;start()})},400)}}
+  else{lock=true;render();var f=first;first=-1;setTimeout(function(){a.s=0;c.s=0;lock=false;render()},750)}}
+start();
+
+</script><script>if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</script></body></html>

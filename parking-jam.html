@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parking Jam</title>
+<style>
+:root{--bg:#dbeafe;--card:#94a3b8;--line:rgba(255,255,255,.35);--ink:#1f2937;--btn:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f172a;--card:#334155;--line:rgba(255,255,255,.12);--ink:#f1f5f9;--btn:#1e293b}}
+*{box-sizing:border-box}html{height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;user-select:none;-webkit-user-select:none;padding:12px}
+h1{margin:6px 0 8px;font-size:22px}
+.d{display:flex;gap:8px;justify-content:center;margin:6px 0}
+button{font:inherit;font-weight:700;border:0;border-radius:30px;padding:9px 18px;font-size:14px;background:var(--btn);color:var(--ink)}
+button.on{background:#22c55e;color:#fff}
+.stats{font-size:14px;margin:8px 0;opacity:.85}
+#wrap{position:relative;margin:10px auto}
+#board{position:relative;border-radius:14px;background-color:var(--card);overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#exit{position:absolute;left:100%;width:46px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#16a34a;line-height:1.1}
+.car{position:absolute;padding:3px;touch-action:none;cursor:grab;transition:left .12s,top .12s}
+.car.drag{transition:none;z-index:5}
+.car i{display:flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:10px;border:2px solid rgba(0,0,0,.35);color:#fff;font-style:normal;font-size:20px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.car.t{transition:left .12s,top .12s}.car.out{transition:left .7s ease-in}
+.go{margin:6px 4px;background:#f59e0b;color:#fff}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-size:28px;font-weight:800}
+#ov button{background:#22c55e;color:#fff;font-size:18px;padding:12px 26px}
+</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#6366f1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Games"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head><body>
+<h1>🚗 Parking Jam</h1>
+<div class="d" id="d"></div>
+<div class="stats" id="st"></div>
+<div id="wrap"><div id="board"></div><div id="exit">EXIT<br>▶</div></div>
+<button class="go" onclick="undo()">↩ Undo</button><button class="go" onclick="reset()">↺ Restart</button><button class="go" onclick="start()">🔄 New lot</button>
+<div class="stats">Drag cars along their lane to clear a path. Get the ⭐ red car out the exit!</div>
+<div id="ov"><div id="msg"></div><button id="nx"></button></div>
+<script>
+var COL=['#3b82f6','#22c55e','#eab308','#a855f7','#f97316','#ec4899','#14b8a6','#64748b'];
+var D={Easy:{n:5,base:4,max:8,l3:0,steps:60,need:1},Medium:{n:6,base:7,max:13,l3:.2,steps:100,need:2},Hard:{n:7,base:11,max:20,l3:.35,steps:160,need:3}};
+var lv={Easy:1,Medium:1,Hard:1},diff='Easy',N,CELL,cars,tgt,moves,state,hist,init,drag=null;
+function $(i){return document.getElementById(i)}
+function rnd(n){return Math.floor(Math.random()*n)}
+function cellsOf(c){var a=[];for(var i=0;i<c.len;i++)a.push(c.h?[c.x+i,c.y]:[c.x,c.y+i]);return a}
+function grid(skip){var g=[],i,j;for(i=0;i<N;i++){g.push([]);for(j=0;j<N;j++)g[i].push(null)}
+  cars.forEach(function(c){if(c!==skip)cellsOf(c).forEach(function(p){g[p[1]][p[0]]=c})});return g}
+function range(c){var g=grid(c),p=c.h?c.x:c.y,lo=p,hi=p;
+  function at(k){return c.h?g[c.y][k]:g[k][c.x]}
+  while(lo-1>=0&&!at(lo-1))lo--;
+  while(hi+c.len<N&&!at(hi+c.len))hi++;
+  return[lo,hi]}
+function blockers(){var g=grid(tgt),s={},n=0;for(var x=tgt.x+tgt.len;x<N;x++){var b=g[tgt.y][x];if(b&&!s[b.id]){s[b.id]=1;n++}}return n}
+/* Start from the solved lot, then shuffle with legal moves. Moves are reversible, so it can always be solved. */
+function gen(){
+  var P=D[diff],want=Math.min(P.base+lv[diff]-1,P.max),t=0,id=0;
+  cars=[];tgt={id:id++,h:true,len:2,x:N-2,y:1+rnd(N-2),color:'#ef4444',t:true};cars.push(tgt);
+  while(cars.length<want&&t++<3000){
+    var h=rnd(2)===0,len=Math.random()<P.l3?3:2;
+    var c={id:id,h:h,len:len,x:rnd(N-(h?len-1:0)),y:rnd(N-(h?0:len-1)),color:COL[rnd(COL.length)]};
+    var g=grid(null);if(cellsOf(c).every(function(p){return !g[p[1]][p[0]]})){cars.push(c);id++}
+  }
+  for(var k=0;k<P.steps+400;k++){
+    if(k>=P.steps&&blockers()>=P.need&&tgt.x<N-tgt.len)break;
+    var c2=cars[rnd(cars.length)],r=range(c2);if(r[1]===r[0])continue;
+    var np=r[0]+rnd(r[1]-r[0]+1);if(c2.h)c2.x=np;else c2.y=np;
+  }
+}
+function pos(c){c.el.style.left=c.x*CELL+'px';c.el.style.top=c.y*CELL+'px'}
+function start(){
+  var P=D[diff];N=P.n;CELL=Math.floor(Math.min(window.innerWidth-76,440)/N);
+  gen();moves=0;hist=[];state='play';$('ov').style.display='none';
+  init=cars.map(function(c){return[c.x,c.y]});
+  var b=$('board');b.innerHTML='';b.style.width=b.style.height=N*CELL+'px';
+  $('wrap').style.width=N*CELL+'px';
+  b.style.backgroundImage='linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px)';
+  b.style.backgroundSize=CELL+'px '+CELL+'px';
+  var ex=$('exit');ex.style.top=tgt.y*CELL+'px';ex.style.height=CELL+'px';
+  cars.forEach(function(c){
+    var e=document.createElement('div');e.className='car';
+    e.style.width=(c.h?c.len:1)*CELL+'px';e.style.height=(c.h?1:c.len)*CELL+'px';
+    e.innerHTML='<i style="background:'+c.color+'">'+(c.t?'\u2B50':(c.h?'\u2194':'\u2195'))+'</i>';
+    c.el=e;pos(c);bind(c);b.appendChild(e)});
+  $('d').innerHTML=['Easy','Medium','Hard'].map(function(x){return '<button class="'+(x===diff?'on':'')+'" onclick="setDiff(\''+x+'\')">'+x+'</button>'}).join('');
+  stats()}
+function bind(c){var e=c.el;
+  e.onpointerdown=function(ev){if(state!=='play')return;ev.preventDefault();e.setPointerCapture(ev.pointerId);
+    var p0=c.h?c.x:c.y;drag={c:c,sx:ev.clientX,sy:ev.clientY,p0:p0,p:p0,r:range(c)};e.classList.add('drag')};
+  e.onpointermove=function(ev){if(!drag||drag.c!==c)return;
+    var d=(c.h?ev.clientX-drag.sx:ev.clientY-drag.sy)/CELL;
+    drag.p=Math.max(drag.r[0],Math.min(drag.r[1],drag.p0+d));
+    if(c.h)e.style.left=drag.p*CELL+'px';else e.style.top=drag.p*CELL+'px'};
+  e.onpointerup=e.onpointercancel=function(){if(!drag||drag.c!==c)return;
+    var np=Math.round(drag.p),old=drag.p0;drag=null;e.classList.remove('drag');
+    if(np!==old){hist.push({c:c,x:c.x,y:c.y});if(c.h)c.x=np;else c.y=np;moves++}
+    pos(c);stats();
+    if(tgt.x===N-tgt.len)win()}}
+function win(){state='win';tgt.el.classList.add('out');tgt.el.style.left=(N+1)*CELL+'px';
+  setTimeout(function(){$('msg').textContent='\uD83C\uDF89 You got out in '+moves+' moves!';$('nx').textContent='Next level';
+    $('nx').onclick=function(){lv[diff]++;start()};$('ov').style.display='flex'},800)}
+function undo(){if(state!=='play'||!hist.length)return;var h=hist.pop();h.c.x=h.x;h.c.y=h.y;moves++;pos(h.c);stats()}
+function reset(){if(state!=='play')return;cars.forEach(function(c,i){c.x=init[i][0];c.y=init[i][1];pos(c)});moves=0;hist=[];stats()}
+function setDiff(d){diff=d;start()}
+function stats(){$('st').textContent=diff+' \u00b7 Level '+lv[diff]+' \u00b7 Moves: '+moves}
+start();
+</script><a href="./" aria-label="Back to hub" style="position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:20px;z-index:100">🏠</a><script>if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</script></body></html>
